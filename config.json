@@ -1,0 +1,5 @@
+{
+  "polling_interval_seconds": 60,
+  "important_only": false,
+  "notification_sound": false
+}
