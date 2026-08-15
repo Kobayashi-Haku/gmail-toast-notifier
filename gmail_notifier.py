@@ -179,23 +179,22 @@ def main():
     interval = cfg["polling_interval_seconds"]
     backoff = interval
 
-    try:
-        creds = auth.get_credentials()
-    except Exception:
-        log.exception("認証に失敗しました。credentials.json の配置と初回認証を確認してください。")
-        return
-
-    service = build("gmail", "v1", credentials=creds)
+    creds = None
+    service = None
     state = state_module.load_state()
 
     while True:
         try:
-            if not creds.valid:
+            if not creds or not creds.valid:
                 creds = auth.get_credentials()
                 service = build("gmail", "v1", credentials=creds)
 
             poll_once(service, cfg, state)
             backoff = interval
+
+        except FileNotFoundError:
+            log.exception("credentials.json が見つかりません。配置してから起動し直してください。")
+            return
 
         except HttpError as e:
             status = getattr(e.resp, "status", None)

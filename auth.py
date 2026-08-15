@@ -1,6 +1,7 @@
 import logging
 import os
 
+from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -27,9 +28,14 @@ def get_credentials() -> Credentials:
             creds.refresh(Request())
             _save_token(creds)
             return creds
-        except Exception:
-            log.exception("トークンのリフレッシュに失敗しました。再認証を行います。")
+        except RefreshError:
+            log.exception("リフレッシュトークンが無効です。再認証が必要です。")
             creds = None
+        except Exception:
+            # ネットワーク未接続などの一時的なエラー。トークンはまだ無効と
+            # 確定していないため、ブラウザでの再認証はせず呼び出し元にリトライさせる。
+            log.warning("トークンのリフレッシュに失敗しました(一時的なエラーの可能性)。後で再試行します。")
+            raise
 
     if not os.path.exists(CREDENTIALS_PATH):
         raise FileNotFoundError(
